@@ -1,8 +1,7 @@
-
 import express from "express";
 import authRouter from "./modules/auth/auth.route.js";
 import errorHandler from "./middlewares/errorHandler.js";
-
+import eventsRouter from "./modules/events/events.route.js";
 
 const app = express();
 
@@ -13,9 +12,9 @@ app.get("/", (_req, res) => {
 });
 
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/events", eventsRouter);
 
-
-app.use(errorHandler
-);
+app.use(errorHandler);
 
 export default app;
+

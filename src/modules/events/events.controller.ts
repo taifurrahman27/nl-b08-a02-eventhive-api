@@ -1,0 +1,51 @@
+import { Request, Response } from "express";
+import { z } from "zod";
+import { createEvent } from "./events.service.js";
+import AppError from "../../utils/AppError.js";
+
+const eventSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().min(1),
+  category: z.string().min(1),
+  date: z.string().min(1),
+  location: z.string().min(1),
+  total_seats: z.number().int().positive(),
+  price: z.number().nonnegative(),
+});
+
+export const createEventController = async (
+  req: Request,
+  res: Response
+) => {
+  const validation = eventSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: validation.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const user = (
+    req as Request & {
+      user?: { id: number; role: "attendee" | "organizer" };
+    }
+  ).user;
+
+  if (!user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  const event = await createEvent(validation.data, user.id);
+
+  return res.status(201).json({
+    success: true,
+    message: "Event created successfully",
+    data: event,
+  });
+};
+
