@@ -1,5 +1,5 @@
-
 import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 import { pool } from "../../config/db.js";
 import AppError from "../../utils/AppError.js";
 
@@ -36,4 +36,36 @@ export const signupUser = async (data: SignupData) => {
 
     throw error;
   }
+};
+
+
+
+
+export const loginUser = async (email: string, password: string) => {
+  const result = await pool.query(
+    "SELECT * FROM users WHERE email = $1",
+    [email]
+  );
+
+  const user = result.rows[0];
+
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    throw new AppError("Invalid email or password", 401);
+  }
+
+  const token = jwt.sign(
+    { id: user.id, role: user.role },
+    process.env.JWT_SECRET as string,
+{ expiresIn: "1d" }
+  );
+
+  return {
+    token,
+    user: {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    },
+  };
 };
