@@ -11,6 +11,8 @@ interface EventData {
   price: number;
 }
 
+
+
 export const createEvent = async (
   data: EventData,
   organizerId: number
@@ -136,5 +138,45 @@ export const updateEvent = async (
   );
 
   return result.rows[0];
+};
+
+
+
+export const deleteEvent = async (
+  id: number,
+  organizerId: number
+) => {
+  const event = await pool.query(
+    "SELECT * FROM events WHERE id = $1",
+    [id]
+  );
+
+  if (!event.rows[0]) {
+    throw new AppError("Event not found", 404);
+  }
+
+  if (event.rows[0].organizer_id !== organizerId) {
+    throw new AppError("Forbidden", 403);
+  }
+
+  const bookings = await pool.query(
+    `SELECT id FROM bookings
+     WHERE event_id = $1 AND status = 'confirmed'`,
+    [id]
+  );
+
+  if (bookings.rows.length > 0) {
+    throw new AppError(
+      "Cannot delete event with confirmed bookings",
+      400
+    );
+  }
+
+  await pool.query(
+    "DELETE FROM events WHERE id = $1",
+    [id]
+  );
+
+  return true;
 };
 

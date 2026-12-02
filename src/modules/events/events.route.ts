@@ -3,6 +3,7 @@ import { authenticate, authorizeRole } from "../../middlewares/auth.js";
 
 import {
   createEventController,
+  deleteEventController,
   getAllEventsController,
   getEventByIdController,
   updateEventController,
@@ -31,6 +32,12 @@ router.patch(
   updateEventController
 );
 
+router.delete(
+  "/:id",
+  authenticate,
+  authorizeRole("organizer"),
+  deleteEventController
+);
 
 
 

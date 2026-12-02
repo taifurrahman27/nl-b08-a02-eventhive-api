@@ -6,6 +6,7 @@ import {
   getAllEvents,
   getEventById,
   updateEvent,
+  deleteEvent,
 } from "./events.service.js";
 
 import AppError from "../../utils/AppError.js";
@@ -144,6 +145,36 @@ export const updateEventController = async (
     success: true,
     message: "Event updated successfully",
     data: event,
+  });
+};
+
+
+
+export const deleteEventController = async (
+  req: Request,
+  res: Response
+) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  const user = (
+    req as Request & {
+      user?: { id: number; role: "attendee" | "organizer" };
+    }
+  ).user;
+
+  if (!user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  await deleteEvent(id, user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Event deleted successfully",
   });
 };
 
