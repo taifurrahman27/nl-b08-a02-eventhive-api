@@ -1,9 +1,11 @@
 import { Router } from "express";
 import { authenticate, authorizeRole } from "../../middlewares/auth.js";
+
 import {
   createEventController,
   getAllEventsController,
   getEventByIdController,
+  updateEventController,
 } from "./events.controller.js";
 
 
@@ -21,6 +23,13 @@ router.post(
 
 router.get("/", getAllEventsController);
 router.get("/:id", getEventByIdController);
+
+router.patch(
+  "/:id",
+  authenticate,
+  authorizeRole("organizer"),
+  updateEventController
+);
 
 
 

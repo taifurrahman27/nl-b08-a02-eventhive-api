@@ -1,10 +1,13 @@
 import { Request, Response } from "express";
 import { z } from "zod";
+
 import {
   createEvent,
   getAllEvents,
   getEventById,
+  updateEvent,
 } from "./events.service.js";
+
 import AppError from "../../utils/AppError.js";
 
 const eventSchema = z.object({
@@ -94,3 +97,53 @@ export const getEventByIdController = async (
     data: event,
   });
 };
+
+
+
+const updateEventSchema = eventSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  "At least one field is required"
+);
+
+export const updateEventController = async (
+  req: Request,
+  res: Response
+) => {
+  const validation = updateEventSchema.safeParse(req.body);
+
+  if (!validation.success) {
+    return res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: validation.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+  }
+
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  const user = (
+    req as Request & {
+      user?: { id: number; role: "attendee" | "organizer" };
+    }
+  ).user;
+
+  if (!user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  const event = await updateEvent(id, user.id, validation.data);
+
+  return res.status(200).json({
+    success: true,
+    message: "Event updated successfully",
+    data: event,
+  });
+};
+

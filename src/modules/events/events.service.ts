@@ -1,4 +1,5 @@
 import { pool } from "../../config/db.js";
+import AppError from "../../utils/AppError.js";
 
 interface EventData {
   title: string;
@@ -78,4 +79,62 @@ export const getEventById = async (id: number) => {
   return result.rows[0];
 };
 
+
+export const updateEvent = async (
+  id: number,
+  organizerId: number,
+  data: Partial<EventData>
+) => {
+  const event = await pool.query(
+    "SELECT * FROM events WHERE id = $1",
+    [id]
+  );
+
+  if (!event.rows[0]) {
+    throw new AppError("Event not found", 404);
+  }
+
+  if (event.rows[0].organizer_id !== organizerId) {
+    throw new AppError("Forbidden", 403);
+  }
+
+  let availableSeats = event.rows[0].available_seats;
+
+  if (data.total_seats !== undefined) {
+    const soldSeats =
+      event.rows[0].total_seats - event.rows[0].available_seats;
+
+    if (data.total_seats < soldSeats) {
+      throw new AppError(
+        "Total seats cannot be less than booked seats",
+        400
+      );
+    }
+
+    availableSeats = data.total_seats - soldSeats;
+  }
+
+  const fields = Object.keys(data) as (keyof EventData)[];
+
+  const values = fields.map((field) => data[field]);
+  const updates = fields.map(
+    (field, index) => `${field} = $${index + 1}`
+  );
+
+  if (data.total_seats !== undefined) {
+    values.push(availableSeats as never);
+    updates.push(`available_seats = $${values.length}`);
+  }
+
+  values.push(id);
+
+  const result = await pool.query(
+    `UPDATE events SET ${updates.join(", ")}
+     WHERE id = $${values.length}
+     RETURNING *`,
+    values
+  );
+
+  return result.rows[0];
+};
 
