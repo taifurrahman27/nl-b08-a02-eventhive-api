@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { z } from "zod";
-import { createEvent, getAllEvents } from "./events.service.js";
+import {
+  createEvent,
+  getAllEvents,
+  getEventById,
+} from "./events.service.js";
 import AppError from "../../utils/AppError.js";
 
 const eventSchema = z.object({
@@ -66,3 +70,27 @@ export const getAllEventsController = async (
   });
 };
 
+
+
+export const getEventByIdController = async (
+  req: Request,
+  res: Response
+) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid event ID", 400);
+  }
+
+  const event = await getEventById(id);
+
+  if (!event) {
+    throw new AppError("Event not found", 404);
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Event retrieved successfully",
+    data: event,
+  });
+};

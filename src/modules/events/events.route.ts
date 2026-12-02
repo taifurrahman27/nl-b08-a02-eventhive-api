@@ -3,7 +3,10 @@ import { authenticate, authorizeRole } from "../../middlewares/auth.js";
 import {
   createEventController,
   getAllEventsController,
+  getEventByIdController,
 } from "./events.controller.js";
+
+
 
 
 
@@ -17,6 +20,8 @@ router.post(
 );
 
 router.get("/", getAllEventsController);
+router.get("/:id", getEventByIdController);
+
 
 
 
