@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { z } from "zod";
-import { createEvent } from "./events.service.js";
+import { createEvent, getAllEvents } from "./events.service.js";
 import AppError from "../../utils/AppError.js";
 
 const eventSchema = z.object({
@@ -46,6 +46,23 @@ export const createEventController = async (
     success: true,
     message: "Event created successfully",
     data: event,
+  });
+};
+
+
+
+export const getAllEventsController = async (
+  req: Request,
+  res: Response
+) => {
+  const search = req.query.search as string | undefined;
+
+  const events = await getAllEvents(search);
+
+  return res.status(200).json({
+    success: true,
+    message: "Events retrieved successfully",
+    data: events,
   });
 };
 

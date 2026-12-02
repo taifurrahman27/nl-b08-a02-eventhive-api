@@ -1,6 +1,10 @@
 import { Router } from "express";
-import { createEventController } from "./events.controller.js";
 import { authenticate, authorizeRole } from "../../middlewares/auth.js";
+import {
+  createEventController,
+  getAllEventsController,
+} from "./events.controller.js";
+
 
 
 const router = Router();
@@ -11,6 +15,10 @@ router.post(
   authorizeRole("organizer"),
   createEventController
 );
+
+router.get("/", getAllEventsController);
+
+
 
 export default router;
 
