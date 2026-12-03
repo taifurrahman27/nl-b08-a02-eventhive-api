@@ -1,6 +1,16 @@
 # EventHive API
 
-A RESTful backend API for **EventHive**, an event management and ticket booking platform. Users can register as attendees or organizers. Organizers can create and manage events, while authenticated users can book tickets and manage their bookings.
+A RESTful backend API for **EventHive**, an event management and ticket booking platform. It allows users to register as attendees or organizers, explore events, book tickets, and manage their bookings.
+
+Organizers can create and manage their own events, while attendees can book tickets and manage their reservations.
+
+## Live Deployment
+
+**Live API:** https://nl-b08-a02-eventhive-api.onrender.com
+
+**API Base URL:** https://nl-b08-a02-eventhive-api.onrender.com/api/v1
+
+**GitHub Repository:** https://github.com/taifurrahman27/nl-b08-a02-eventhive-api
 
 ## Features
 
@@ -11,9 +21,9 @@ A RESTful backend API for **EventHive**, an event management and ticket booking 
 - Book event tickets
 - View personal booking history
 - Cancel bookings and restore available seats
+- Secure password hashing using bcrypt
 - PostgreSQL database with relational constraints
 - Centralized error handling
-- Secure password hashing with bcrypt
 
 ## Technologies Used
 
@@ -35,240 +45,114 @@ Make sure you have installed:
 
 - Node.js (22.x or 24.x LTS)
 - npm
-- PostgreSQL database
+- A PostgreSQL database
 
 ### 1. Clone the repository
 
----bash
+```bash
 git clone https://github.com/taifurrahman27/nl-b08-a02-eventhive-api.git
-
----
+```
 
 ### 2. Navigate to the project directory
 
----bash
+```bash
 cd nl-b08-a02-eventhive-api
-
----
+```
 
 ### 3. Install dependencies
 
----bash
+```bash
 npm install
-
----
+```
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the root directory:
+Create a `.env` file in the root directory using `.env.example` as a reference.
 
----env
+```env
 PORT=5000
 DATABASE_URL=your_postgresql_connection_string
 JWT_SECRET=your_jwt_secret
 JWT_EXPIRES_IN=1d
-
----
+```
 
 Replace the placeholder values with your actual configuration.
 
+**Note:** Never commit your actual `.env` file or expose database credentials and JWT secrets.
+
 ### 5. Run the development server
 
----bash
+```bash
 npm run dev
+```
 
----
+The development server will run at:
 
-The server will run at:
-
----text
+```text
 http://localhost:5000
-
----
+```
 
 ### 6. Build the project
 
----bash
+```bash
 npm run build
-
----
+```
 
 ### 7. Run the production server
 
----bash
+```bash
 npm start
+```
 
----
+## API Documentation
 
-## API Base URL
+### Base URL
 
 Local:
 
----text
+```text
 http://localhost:5000/api/v1
+```
 
----
+Production:
 
-Live:
+```text
+https://nl-b08-a02-eventhive-api.onrender.com/api/v1
+```
 
----`
-
-## API Endpoints
-
-All successful API responses follow this general structure:
-
----json
-{
-"success": true,
-"message": "Operation successful",
-"data": {}
-}
----`
-
-### Authentication
+### Authentication Endpoints
 
 | Method | Endpoint       | Access | Description           |
 | ------ | -------------- | ------ | --------------------- |
 | POST   | `/auth/signup` | Public | Register a new user   |
 | POST   | `/auth/login`  | Public | Login and receive JWT |
 
-### Events
+### Event Endpoints
 
-| Method | Endpoint      | Access                  | Description       |
-| ------ | ------------- | ----------------------- | ----------------- |
-| POST   | `/events`     | Organizer               | Create an event   |
-| GET    | `/events`     | Public                  | Get all events    |
-| GET    | `/events/:id` | Public                  | Get event details |
-| PATCH  | `/events/:id` | Event Owner (Organizer) | Update an event   |
-| DELETE | `/events/:id` | Event Owner (Organizer) | Delete an event   |
+| Method | Endpoint      | Access                  | Description            |
+| ------ | ------------- | ----------------------- | ---------------------- |
+| POST   | `/events`     | Organizer               | Create an event        |
+| GET    | `/events`     | Public                  | Retrieve all events    |
+| GET    | `/events/:id` | Public                  | Retrieve event details |
+| PATCH  | `/events/:id` | Event Owner (Organizer) | Update an event        |
+| DELETE | `/events/:id` | Event Owner (Organizer) | Delete an event        |
 
-### Bookings
+**Event Search:** The events endpoint supports an optional `search` query parameter.
 
-| Method | Endpoint               | Access        | Description           |
-| ------ | ---------------------- | ------------- | --------------------- |
-| POST   | `/bookings`            | Authenticated | Book event tickets    |
-| GET    | `/bookings`            | Authenticated | Get personal bookings |
-| PATCH  | `/bookings/:id/cancel` | Booking Owner | Cancel a booking      |
+Example:
 
-## Authentication
+```http
+GET /api/v1/events?search=technology
+```
 
-Protected endpoints require a valid JWT token in the `Authorization` header.
+### Booking Endpoints
 
----http
-Authorization: Bearer YOUR_JWT_TOKEN
+| Method | Endpoint               | Access        | Description                |
+| ------ | ---------------------- | ------------- | -------------------------- |
+| POST   | `/bookings`            | Authenticated | Book event tickets         |
+| GET    | `/bookings`            | Authenticated | Retrieve personal bookings |
+| PATCH  | `/bookings/:id/cancel` | Booking Owner | Cancel a booking           |
 
----
+## Authentication and Authorization
 
-The API also supports sending the raw token in the header.
-
-### User Roles
-
-**Attendee**
-
-- Browse events
-- Book tickets
-- View personal bookings
-- Cancel personal bookings
-
-**Organizer**
-
-- Browse events
-- Create events
-- Update own events
-- Delete own events
-- Book tickets for other organizers' events
-- View and cancel own bookings
-
-## Business Rules
-
-- New users are registered as attendees by default.
-- Only attendees and organizers can register.
-- Only organizers can create events.
-- Organizers can manage only their own events.
-- Organizers cannot book their own events.
-- Tickets cannot be booked for past events.
-- Bookings cannot exceed available seats.
-- Available seats decrease after a successful booking.
-- Cancelling a confirmed booking restores the available seats.
-- Events with confirmed bookings cannot be deleted.
-- Cancelled bookings are retained when an event is deleted.
-
-## Error Handling
-
-The API uses appropriate HTTP status codes:
-
-| Status Code | Description                     |
-| ----------- | ------------------------------- |
-| 200         | Successful operation            |
-| 201         | Resource created                |
-| 400         | Bad request or validation error |
-| 401         | Unauthorized                    |
-| 403         | Forbidden                       |
-| 404         | Resource not found              |
-| 409         | Conflict                        |
-| 500         | Internal server error           |
-
-Error responses follow this structure:
-
----json
-{
-"success": false,
-"message": "Error message"
-}
-
----
-
-## Database
-
-The application uses PostgreSQL with three main tables:
-
-- `users` — Stores user information and roles.
-- `events` — Stores event details, pricing, and seat availability.
-- `bookings` — Stores ticket booking information and booking status.
-
-Database constraints and foreign keys help maintain data integrity.
-
-## Project Structure
-
----text
-src/
-├── config/
-│ ├── db.ts
-│ └── initDB.ts
-├── middleware/
-│ └── auth.ts
-├── middlewares/
-│ └── errorHandler.ts
-├── modules/
-│ ├── auth/
-│ │ ├── auth.controller.ts
-│ │ ├── auth.route.ts
-│ │ └── auth.service.ts
-│ ├── events/
-│ │ ├── events.controller.ts
-│ │ ├── events.route.ts
-│ │ └── events.service.ts
-│ └── bookings/
-│ ├── bookings.controller.ts
-│ ├── bookings.route.ts
-│ └── bookings.service.ts
-├── utils/
-│ └── AppError.ts
-├── app.ts
-└── server.ts
-
----
-
-## Interview Video
-
-## Deployment
-
----
-
-**Assignment:** Programming Hero – Next Level Web Development, Assignment 2
-
-**Project:** EventHive API
-
-**Author:** Taifur Rahman
-
-**GitHub Repository:** https://github.com/taifurrahman27/nl-b08-a02-eventhive-api
+Protected endpoints require a valid JWT token in the `
