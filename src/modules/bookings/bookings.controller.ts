@@ -1,7 +1,7 @@
 
 import { Request, Response } from "express";
 import { z } from "zod";
-import { createBooking, getMyBookings } from "./bookings.service.js";
+import { cancelBooking, createBooking, getMyBookings } from "./bookings.service.js";
 import AppError from "../../utils/AppError.js";
 
 const bookingSchema = z.object({
@@ -73,6 +73,37 @@ export const getMyBookingsController = async (
     success: true,
     message: "Bookings retrieved successfully",
     data: bookings,
+  });
+};
+
+
+
+
+export const cancelBookingController = async (
+  req: Request,
+  res: Response
+) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new AppError("Invalid booking ID", 400);
+  }
+
+  const user = (
+    req as Request & {
+      user?: { id: number; role: "attendee" | "organizer" };
+    }
+  ).user;
+
+  if (!user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  await cancelBooking(id, user.id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Booking cancelled successfully",
   });
 };
 
